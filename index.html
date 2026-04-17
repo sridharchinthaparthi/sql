@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="SQLab is an interactive, browser-based SQL practice environment. Master database queries, design tables, and track your progress locally. Developed by Chinthaparthi Sridhar." />
+  <meta name="keywords" content="SQL, SQL Practice, Learn SQL, Database Environment, Browser SQL, SQLite" />
+  <meta name="author" content="Chinthaparthi Sridhar" />
+  <title>SQLab — SQL Practice Environment | Chinthaparthi Sridhar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- Loading Overlay -->
+  <div id="loading-overlay">
+    <div class="loader-box">
+      <div class="loader-logo">SQL<span>ab</span></div>
+      <div class="loader-bar">
+        <div class="loader-fill"></div>
+      </div>
+      <div class="loader-text">Initializing SQLite engine…</div>
+    </div>
+  </div>
+
+  <!-- Top Nav -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div style="display:flex;align-items:baseline;gap:8px;">
+        <span class="brand">SQL<span class="brand-accent">ab</span></span>
+        <span class="brand-sub">Browser SQL Environment</span>
+      </div>
+    </div>
+
+    <!-- Progress Bar (center) -->
+    <div class="topbar-progress">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-bar-fill"></div>
+      </div>
+      <span class="progress-label" id="progress-text">0 / 100</span>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Score & Streak -->
+      <div class="stat-pill" title="Score: +10 per new solve">
+        <span class="stat-pill-icon">🏆</span>
+        <span id="score-count">0</span>
+      </div>
+      <div class="stat-pill" title="Streak: consecutive daily solves">
+        <span class="stat-pill-icon">🔥</span>
+        <span id="streak-count">0</span>
+      </div>
+      <button id="playground-btn" class="btn btn-ghost" title="Free practice environment">🧪 Playground</button>
+      <button id="progress-btn" class="btn btn-ghost" title="View progress & history">📊 Progress</button>
+      <button id="reset-btn" class="btn btn-danger" title="Reset database to defaults">⟳ Reset DB</button>
+      <button id="theme-toggle" class="btn btn-ghost" title="Toggle theme">☀ Light</button>
+      <a href="https://chinthaparthisridhar.in" target="_blank" class="btn btn-primary" title="Go to Admin Panel">Admin
+        ↗</a>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="layout">
+
+    <!-- LEFT: Questions Panel -->
+    <aside class="panel panel-questions" id="questions-panel">
+      <div class="panel-header">
+        <span class="panel-title">📚 Practice Questions</span>
+        <span class="q-count" id="q-count">100 Questions</span>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="q-search" placeholder="Search questions…" autocomplete="off" />
+      </div>
+      <div class="level-tabs">
+        <button class="level-tab active" data-level="all">All</button>
+        <button class="level-tab" data-level="beginner">Beginner</button>
+        <button class="level-tab" data-level="intermediate">Intermediate</button>
+        <button class="level-tab" data-level="advanced">Advanced</button>
+      </div>
+      <div class="q-list" id="q-list"></div>
+    </aside>
+
+    <!-- CENTER: Editor + Results -->
+    <section class="panel panel-center">
+
+      <!-- Schema Info Bar -->
+      <div class="schema-bar">
+        <span class="schema-label">Schema:</span>
+        <span class="schema-table">👤 employees</span>
+        <span class="schema-table">🏢 departments</span>
+        <span class="schema-table">📁 projects</span>
+        <span class="schema-table">🔗 emp_projects</span>
+        <span class="schema-table">📝 salaries</span>
+        <button class="btn btn-ghost btn-xs" id="schema-btn">View Schema ↗</button>
+      </div>
+
+      <!-- Editor Section -->
+      <div class="editor-section" id="editor-section">
+        <div class="editor-toolbar">
+          <span class="section-label" id="editor-launch-label" title="Click to restore editor">SQL Editor</span>
+          <div class="toolbar-actions">
+            <button class="btn btn-ghost btn-sm" id="clear-btn">Clear</button>
+            <button class="btn btn-primary btn-sm" id="run-btn">▶ Run Query <kbd>Ctrl+↵</kbd></button>
+          </div>
+        </div>
+        <div class="editor-wrap">
+          <textarea id="sql-editor"></textarea>
+        </div>
+      </div>
+
+      <!-- Vertical Resizer -->
+      <div class="resizer" id="vertical-resizer">
+        <div class="resizer-handle"></div>
+      </div>
+
+      <!-- Results Section -->
+      <div class="results-section" id="results-section">
+        <div class="results-toolbar">
+          <span class="section-label">Results</span>
+          <div class="results-meta" id="results-meta"></div>
+          <button class="btn btn-ghost btn-sm" id="export-btn" style="display:none">⬇ Export CSV</button>
+          <button class="btn btn-ghost btn-sm" id="results-expand-btn" title="Maximize results panel">⤢ Expand</button>
+        </div>
+        <div class="results-body" id="results-body">
+          <div class="results-placeholder">
+            <div class="placeholder-icon">⚡</div>
+            <div class="placeholder-text">Select a question, write your query, and run it</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Schema Modal -->
+  <div class="modal-overlay" id="schema-modal" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Database Schema</span>
+        <button class="modal-close" id="schema-close">✕</button>
+      </div>
+      <div class="modal-body" id="schema-content"></div>
+    </div>
+  </div>
+
+  <!-- Progress Modal -->
+  <div class="modal-overlay" id="progress-modal" style="display:none">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <span class="modal-title">📊 Your Progress</span>
+        <button class="modal-close" id="progress-close">✕</button>
+      </div>
+      <div class="modal-body modal-body-scroll" id="history-body"></div>
+    </div>
+  </div>
+
+  <!-- Global Footer -->
+  <footer class="app-footer">
+    Developed with <span style="color: var(--red); font-size: 0.8rem; margin: 0 4px;">❤</span> by <a
+      href="https://chinthaparthisridhar.in" target="_blank">Chinthaparthi Sridhar</a>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+  <script src="db.js"></script>
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
